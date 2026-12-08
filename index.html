@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+  <title>What falls? What stays?</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 1440 × 900 Figma 프레임 그대로. 화면 크기에 맞춰 통째로 확대/축소돼요
+     주소 끝에 ?live 를 붙이면 설문 없이 바로 라이브 모래시계만 보여요 (전시용) -->
+<div id="stage">
+
+  <!-- ① 표지 (Figma: intro) -->
+  <section class="screen active" id="cover" onclick="go('hello')">
+    <svg class="t-falls" data-title="falls" aria-label="What falls?" role="img"></svg>
+    <div class="cover-hg" data-hourglass='{"ink":"#0000FF"}'></div>
+    <button class="start-box" aria-label="Click to start">Click to Start !</button>
+    <svg class="t-stays" data-title="stays" aria-label="What stays?" role="img"></svg>
+  </section>
+
+  <!-- ② 인사말 (Figma: Intro) -->
+  <section class="screen" id="hello">
+    <p class="g11 green hello-title">Hello! Thank you for being part of my project.</p>
+    <p class="g14 yellow hello-text">It's like a little game: 5 quick rounds, one question each. Just click the tasks that fit, and watch them fall.<br>
+      About 5 minutes, fully anonymous. Your answers will become data for my publication.<br>
+      Got 10 more minutes? Step 2 has a few short questions waiting at the end.</p>
+    <button class="next" aria-label="Next" onclick="go('about')">Next</button>
+  </section>
+
+  <!-- ③ 참여자 정보 (Figma: What do you do) -->
+  <section class="screen" id="about">
+    <label class="g14 green lbl" for="role" style="top:39px">What do you do?</label>
+    <input id="role" class="field" style="top:104px" autocomplete="off" maxlength="80">
+    <i class="rule" style="top:168px"></i>
+
+    <label class="g14 green lbl" for="feeling" style="top:197px">How are you feeling today?</label>
+    <input id="feeling" class="field" style="top:262px" autocomplete="off" maxlength="120">
+    <i class="rule" style="top:326px"></i>
+
+    <label class="g14 green lbl" for="based" style="top:355px">Where are you based?</label>
+    <input id="based" class="field" style="top:420px" autocomplete="off" maxlength="40" placeholder="country">
+    <i class="rule" style="top:484px"></i>
+
+    <p class="g14 red about-error" id="about-error" aria-live="polite"></p>
+    <label class="g14 yellow consent">
+      <input type="checkbox" id="agree"><span class="box"></span>
+      I agree that my answers are saved anonymously and used for this student project and its publication.
+    </label>
+    <button class="privacy-link g11" onclick="openPrivacy()">Privacy / Datenschutz →</button>
+    <button class="next" aria-label="Next" onclick="startRounds()">Next</button>
+  </section>
+
+  <!-- ④ 라운드 (Figma: Fragebogen) -->
+  <section class="screen" id="round">
+    <p class="g14 green round-q" id="round-q"></p>
+    <div id="caps"></div>
+    <div class="round-hg" id="round-hg" data-hourglass='{"ink":"#0000FF"}'></div>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="g14 yellow round-n" id="round-n">Round 1</p>
+    <button class="undo g11" id="undo" onclick="undo()"></button>
+    <button class="next round-next" aria-label="Next" id="round-next" onclick="nextRound()">Next</button>
+  </section>
+
+  <!-- ⑤ 결과 (Figma: Thank you) -->
+  <section class="screen" id="result">
+    <div class="result-hg" data-hourglass='{"ink":"#0000FF","spinSec":0}'></div>
+    <svg class="t-thanks" data-title="thanks" aria-label="That's it, thank you!" role="img"></svg>
+    <ul class="g14 counts" id="counts"></ul>
+    <svg class="t-more" data-title="more" aria-label="Got 10 more minutes? Step 2 has a few short questions." role="img"></svg>
+    <button class="block btn-step2" onclick="go('step2')">YES, STEP 2 ▶</button>
+    <button class="block alt btn-finish" onclick="finish()">NO, FINISH</button>
+  </section>
+
+  <!-- ⑥ Step 2 -->
+  <section class="screen" id="step2">
+    <p class="g14 green s2-title">[2] Step 2: a few short questions</p>
+    <div id="step2-list"></div>
+    <button class="block s2-send" onclick="finish()">SEND ▶</button>
+  </section>
+
+  <!-- ⑦ 라이브 모래시계 (Figma: Final Page – short labels / after survey) -->
+  <section class="screen" id="live">
+    <p class="g11 green live-count" id="live-count">0</p>
+    <p class="g11 green live-label">designers so far</p>
+    <svg class="t-outline" data-title="outline" aria-hidden="true"></svg>
+    <div id="sand" aria-label="All tasks, sorted from 'still core' (top) to 'replaced' (bottom)"></div>
+    <p class="g11 green legend" style="top:110px">◀ stays</p>
+    <p class="g11 green legend" style="top:260px">◀ with AI</p>
+    <p class="g11 green legend" style="top:420px">◀ changing</p>
+    <p class="g11 green legend" style="top:560px">◀ fading</p>
+    <p class="g11 green legend" style="top:780px">◀ replaced</p>
+    <div class="done-box" id="done-box" hidden>
+      <p class="g11 sent-tag">✓ SENT</p>
+      <p class="g11 green done-text">Thank you!<br>Your answers are now part of the sand.</p>
+    </div>
+    <p class="g11 green you-moved" id="you-moved" aria-live="polite"></p>
+    <p class="g11 green close-note" id="close-note" hidden>You can close this tab now.</p>
+    <p class="g11 green grain-label" id="grain-label"></p>
+    <div class="g11 m-list" id="m-list" aria-label="All tasks by group"></div>
+    <p class="g11 green live-tag"><span class="blink">●</span> LIVE</p>
+  </section>
+
+  <!-- Datenschutz / Privacy (참여자 정보 화면에서 열림) -->
+  <section class="screen" id="privacy">
+    <button class="g11 privacy-back" onclick="closePrivacy()">← back</button>
+    <div class="privacy-cols">
+      <div class="g11 privacy-col">
+        <h2>Privacy</h2>
+        <p><b>Who:</b> This survey is part of a student project in Visual Communication at Kunsthochschule Berlin Weißensee. Contact: <a href="mailto:rachelseife03@gmail.com">rachelseife03@gmail.com</a></p>
+        <p><b>What is saved:</b> what you do, where you are based, how you feel, your task choices, your optional Step 2 answers and an optional nickname. No name, e-mail or account is needed. Please don't write anything that identifies you.</p>
+        <p><b>Why:</b> only for this project and its printed publication. Answers may be quoted anonymously (or with the nickname you chose).</p>
+        <p><b>Where:</b> answers are stored in a Google Sheet (Google, servers possibly outside the EU). The website is hosted on GitHub Pages (GitHub), which briefly logs technical data like IP addresses. Fonts are stored on this site — no external font services, no cookies, no tracking by me.</p>
+        <p><b>How long:</b> until the project and publication are finished, then the raw data will be deleted.</p>
+        <p><b>Your rights:</b> you can stop at any time before sending. Because answers are anonymous, I usually can't find a single answer later — if you want yours removed, write to me with your nickname and the time you took part.</p>
+        <p><b>Legal basis:</b> your consent (Art. 6(1)(a) GDPR), given with the checkbox.</p>
+      </div>
+      <div class="g11 privacy-col">
+        <h2>Datenschutz</h2>
+        <p><b>Wer:</b> Diese Umfrage ist Teil eines studentischen Projekts im Fach Visuelle Kommunikation an der Kunsthochschule Berlin Weißensee. Kontakt: <a href="mailto:rachelseife03@gmail.com">rachelseife03@gmail.com</a></p>
+        <p><b>Was gespeichert wird:</b> Tätigkeit, Land, Befinden, deine Auswahl der Aufgaben, optionale Antworten aus Step 2 und ein optionaler Spitzname. Name, E-Mail oder Konto sind nicht nötig. Bitte schreib nichts, was dich identifiziert.</p>
+        <p><b>Wozu:</b> nur für dieses Projekt und die gedruckte Publikation. Antworten können anonym (oder mit deinem Spitznamen) zitiert werden.</p>
+        <p><b>Wo:</b> Die Antworten werden in einer Google-Tabelle gespeichert (Google, Server ggf. außerhalb der EU). Die Website wird über GitHub Pages (GitHub) gehostet; dabei werden kurzzeitig technische Daten wie IP-Adressen protokolliert. Schriften liegen auf dieser Seite — keine externen Schriftdienste, keine Cookies, kein Tracking durch mich.</p>
+        <p><b>Wie lange:</b> bis Projekt und Publikation abgeschlossen sind, danach werden die Rohdaten gelöscht.</p>
+        <p><b>Deine Rechte:</b> Du kannst vor dem Absenden jederzeit abbrechen. Da die Antworten anonym sind, kann ich einzelne Antworten meist nicht zuordnen — wenn du deine löschen lassen möchtest, schreib mir mit Spitzname und Uhrzeit der Teilnahme.</p>
+        <p><b>Rechtsgrundlage:</b> deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO) über die Checkbox.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="items.js"></script>
+<script src="titles.js"></script>
+<script src="hourglass-spin.js"></script>
+<script src="app.js"></script>
+<script src="live.js"></script>
+</body>
+</html>
